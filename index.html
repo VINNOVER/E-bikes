@@ -1,0 +1,1361 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smoothy - Modern Electric Bikes</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Maps API -->
+    <script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyBFw0Qbyq9zTklDxj6rA-3Y9VfX7cB6H5Y&callback=Function.prototype"></script>
+    <!-- Custom CSS for animations -->
+    <style>
+        /* Smooth scrolling */
+        html {
+            scroll-behavior: smooth;
+        }
+        
+        /* Keyframe animations */
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        @keyframes float {
+            0%, 100% {
+                transform: translateY(0);
+            }
+            50% {
+                transform: translateY(-10px);
+            }
+        }
+        
+        @keyframes pulse {
+            0%, 100% {
+                opacity: 1;
+            }
+            50% {
+                opacity: 0.7;
+            }
+        }
+        
+        .animate-fadeInUp {
+            animation: fadeInUp 0.8s ease-out forwards;
+        }
+        
+        .animate-float {
+            animation: float 3s ease-in-out infinite;
+        }
+        
+        .animate-pulse {
+            animation: pulse 2s infinite;
+        }
+        
+        /* Custom slider styles */
+        .slider {
+            transition: transform 0.5s ease-in-out;
+        }
+        
+        .slider-dot {
+            transition: all 0.3s ease;
+        }
+        
+        .slider-dot.active {
+            transform: scale(1.3);
+        }
+        
+        /* Modal styles */
+        .modal {
+            transition: all 0.3s ease;
+        }
+        
+        .modal.hidden {
+            opacity: 0;
+            visibility: hidden;
+        }
+        
+        .modal.show {
+            opacity: 1;
+            visibility: visible;
+        }
+        
+        /* Form validation styles */
+        .form-error {
+            border-color: #f87171;
+        }
+        
+        .form-success {
+            border-color: #4ade80;
+        }
+        
+        .error-message {
+            color: #f87171;
+            font-size: 0.875rem;
+            margin-top: 0.25rem;
+        }
+        
+        /* Loading spinner */
+        .spinner {
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            border-top: 3px solid white;
+            border-radius: 50%;
+            width: 24px;
+            height: 24px;
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        /* Toast notification */
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            padding: 16px 24px;
+            border-radius: 8px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+            z-index: 1000;
+            transition: transform 0.3s ease, opacity 0.3s ease;
+            transform: translateY(100px);
+            opacity: 0;
+        }
+        
+        .toast.show {
+            transform: translateY(0);
+            opacity: 1;
+        }
+        
+        .toast.success {
+            background-color: #10b981;
+            color: white;
+        }
+        
+        .toast.error {
+            background-color: #ef4444;
+            color: white;
+        }
+        
+        .toast.info {
+            background-color: #3b82f6;
+            color: white;
+        }
+    </style>
+</head>
+<body class="bg-gray-50 font-sans">
+    <!-- Toast Notification -->
+    <div id="toast" class="toast hidden"></div>
+    
+    <!-- Navigation -->
+    <nav class="fixed w-full bg-white/90 backdrop-blur-sm z-50 shadow-sm">
+        <div class="container mx-auto px-6 py-4 flex justify-between items-center">
+            <div class="flex items-center cursor-pointer" onclick="scrollToTop()">
+                <div class="text-3xl font-bold text-green-600">Smoothy</div>
+                <span class="ml-2 text-gray-700 font-light">E-Bikes</span>
+            </div>
+            
+            <div class="hidden md:flex space-x-10">
+                <a href="#home" class="text-gray-700 hover:text-green-600 transition-colors font-medium">Home</a>
+                <a href="#bikes" class="text-gray-700 hover:text-green-600 transition-colors font-medium">Our Bikes</a>
+                <a href="#features" class="text-gray-700 hover:text-green-600 transition-colors font-medium">Features</a>
+                <a href="#locations" class="text-gray-700 hover:text-green-600 transition-colors font-medium">Locations</a>
+                <a href="#contact" class="text-gray-700 hover:text-green-600 transition-colors font-medium">Contact</a>
+            </div>
+            
+            <div class="flex items-center space-x-4">
+                <button id="book-ride-btn" class="bg-green-600 hover:bg-green-700 text-white px-5 py-2 rounded-full font-medium transition-all duration-300 transform hover:scale-105 animate-pulse">
+                    Book a Test Ride
+                </button>
+                <div class="md:hidden">
+                    <button id="menu-btn" class="text-gray-700 focus:outline-none">
+                        <i class="fas fa-bars text-2xl"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Mobile menu -->
+        <div id="mobile-menu" class="md:hidden hidden bg-white px-6 py-4 shadow-lg">
+            <div class="flex flex-col space-y-4">
+                <a href="#home" class="text-gray-700 hover:text-green-600 transition-colors font-medium py-2">Home</a>
+                <a href="#bikes" class="text-gray-700 hover:text-green-600 transition-colors font-medium py-2">Our Bikes</a>
+                <a href="#features" class="text-gray-700 hover:text-green-600 transition-colors font-medium py-2">Features</a>
+                <a href="#locations" class="text-gray-700 hover:text-green-600 transition-colors font-medium py-2">Locations</a>
+                <a href="#contact" class="text-gray-700 hover:text-green-600 transition-colors font-medium py-2">Contact</a>
+            </div>
+        </div>
+    </nav>
+    
+    <!-- Hero Section with Slider -->
+    <section id="home" class="pt-24">
+        <div class="relative h-screen overflow-hidden">
+            <!-- Slider Container -->
+            <div id="slider" class="slider h-full flex">
+                <!-- Slide 1 -->
+                <div class="min-w-full h-full flex items-center bg-gradient-to-r from-gray-900 to-green-900 relative">
+                    <div class="absolute inset-0 bg-black/40 z-10"></div>
+                    <img src="https://images.unsplash.com/photo-1558618666-fcd25c85cd64?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=2070&q=80" 
+                         alt="Modern Electric Bike" class="absolute w-full h-full object-cover">
+                    <div class="container mx-auto px-6 relative z-20">
+                        <div class="max-w-2xl text-white animate-fadeInUp">
+                            <h1 class="text-5xl md:text-7xl font-bold mb-6">Ride the Future</h1>
+                            <p class="text-xl mb-10 opacity-90">Experience the ultimate electric bike with cutting-edge technology, long-lasting battery, and sleek design for urban commuting.</p>
+                            <button id="explore-btn" class="bg-green-600 hover:bg-green-700 text-white px-8 py-4 rounded-full text-lg font-medium transition-all duration-300 transform hover:scale-105 hover:shadow-2xl">
+                                Explore Our Models <i class="fas fa-arrow-right ml-2"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Slide 2 -->
+                <div class="min-w-full h-full flex items-center bg-gradient-to-r from-blue-900 to-cyan-900 relative">
+                    <div class="absolute inset-0 bg-black/40 z-10"></div>
+                    <img src="https://images.unsplash.com/photo-1571068316344-75bc76f77890?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=2070&q=80" 
+                         alt="Electric Mountain Bike" class="absolute w-full h-full object-cover">
+                    <div class="container mx-auto px-6 relative z-20">
+                        <div class="max-w-2xl text-white animate-fadeInUp">
+                            <h1 class="text-5xl md:text-7xl font-bold mb-6">Powerful & Versatile</h1>
+                            <p class="text-xl mb-10 opacity-90">Conquer any terrain with our powerful electric mountain bikes. Built for adventure with all-terrain capabilities and extended battery life.</p>
+                            <button id="adventure-btn" class="bg-cyan-600 hover:bg-cyan-700 text-white px-8 py-4 rounded-full text-lg font-medium transition-all duration-300 transform hover:scale-105 hover:shadow-2xl">
+                                Discover Adventure Bikes <i class="fas fa-biking ml-2"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Slide 3 -->
+                <div class="min-w-full h-full flex items-center bg-gradient-to-r from-purple-900 to-pink-900 relative">
+                    <div class="absolute inset-0 bg-black/40 z-10"></div>
+                    <img src="https://images.unsplash.com/photo-1511994717241-8e4e484dfa8f?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=2070&q=80" 
+                         alt="Folding Electric Bike" class="absolute w-full h-full object-cover">
+                    <div class="container mx-auto px-6 relative z-20">
+                        <div class="max-w-2xl text-white animate-fadeInUp">
+                            <h1 class="text-5xl md:text-7xl font-bold mb-6">Compact & Portable</h1>
+                            <p class="text-xl mb-10 opacity-90">Our foldable electric bikes are perfect for city dwellers. Easy to store, transport, and ride anywhere with powerful motor assistance.</p>
+                            <button id="compact-btn" class="bg-pink-600 hover:bg-pink-700 text-white px-8 py-4 rounded-full text-lg font-medium transition-all duration-300 transform hover:scale-105 hover:shadow-2xl">
+                                View Compact Models <i class="fas fa-compress-alt ml-2"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Slider Controls -->
+            <button id="prev-btn" class="absolute left-6 top-1/2 transform -translate-y-1/2 bg-white/20 hover:bg-white/30 text-white p-3 rounded-full z-30 transition-all duration-300">
+                <i class="fas fa-chevron-left text-xl"></i>
+            </button>
+            <button id="next-btn" class="absolute right-6 top-1/2 transform -translate-y-1/2 bg-white/20 hover:bg-white/30 text-white p-3 rounded-full z-30 transition-all duration-300">
+                <i class="fas fa-chevron-right text-xl"></i>
+            </button>
+            
+            <!-- Slider Dots -->
+            <div class="absolute bottom-10 left-1/2 transform -translate-x-1/2 flex space-x-3 z-30">
+                <button class="slider-dot w-3 h-3 bg-white/70 rounded-full hover:bg-white" data-index="0"></button>
+                <button class="slider-dot w-3 h-3 bg-white/70 rounded-full hover:bg-white" data-index="1"></button>
+                <button class="slider-dot w-3 h-3 bg-white/70 rounded-full hover:bg-white" data-index="2"></button>
+            </div>
+        </div>
+    </section>
+    
+    <!-- Our Bikes Section -->
+    <section id="bikes" class="py-20 bg-white">
+        <div class="container mx-auto px-6">
+            <div class="text-center mb-16">
+                <h2 class="text-4xl md:text-5xl font-bold text-gray-800 mb-6">Our Electric Bike Collection</h2>
+                <p class="text-gray-600 max-w-2xl mx-auto text-lg">Discover our range of high-performance electric bikes designed for every type of rider, from urban commuters to off-road adventurers.</p>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-10">
+                <!-- Bike 1 -->
+                <div class="bike-card bg-gray-50 rounded-2xl overflow-hidden shadow-lg">
+                    <div class="h-64 overflow-hidden">
+                        <img src="https://images.unsplash.com/photo-1558618666-fcd25c85cd64?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=2070&q=80" 
+                             alt="Urban Commuter" class="w-full h-full object-cover transition-transform duration-500 hover:scale-110">
+                    </div>
+                    <div class="p-8">
+                        <div class="flex justify-between items-start mb-4">
+                            <h3 class="text-2xl font-bold text-gray-800">Urban Commuter Pro</h3>
+                            <span class="bg-green-100 text-green-800 px-3 py-1 rounded-full font-medium">Best Seller</span>
+                        </div>
+                        <p class="text-gray-600 mb-6">Perfect for city rides with a 60-mile range, lightweight frame, and integrated smart features.</p>
+                        <div class="flex justify-between items-center">
+                            <div>
+                                <span class="text-3xl font-bold text-gray-800">$2,499</span>
+                                <span class="text-gray-500 line-through ml-2">$2,799</span>
+                            </div>
+                            <button class="view-details-btn bg-green-600 hover:bg-green-700 text-white px-5 py-3 rounded-full font-medium transition-all duration-300" data-bike="urban-commuter">
+                                View Details
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Bike 2 -->
+                <div class="bike-card bg-gray-50 rounded-2xl overflow-hidden shadow-lg">
+                    <div class="h-64 overflow-hidden">
+                        <img src="https://images.unsplash.com/photo-1571068316344-75bc76f77890?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=2070&q=80" 
+                             alt="Mountain Explorer" class="w-full h-full object-cover transition-transform duration-500 hover:scale-110">
+                    </div>
+                    <div class="p-8">
+                        <div class="flex justify-between items-start mb-4">
+                            <h3 class="text-2xl font-bold text-gray-800">Mountain Explorer XT</h3>
+                            <span class="bg-blue-100 text-blue-800 px-3 py-1 rounded-full font-medium">New</span>
+                        </div>
+                        <p class="text-gray-600 mb-6">Conquer any trail with all-terrain tires, 80-mile range, and powerful motor for steep climbs.</p>
+                        <div class="flex justify-between items-center">
+                            <div>
+                                <span class="text-3xl font-bold text-gray-800">$3,299</span>
+                            </div>
+                            <button class="view-details-btn bg-green-600 hover:bg-green-700 text-white px-5 py-3 rounded-full font-medium transition-all duration-300" data-bike="mountain-explorer">
+                                View Details
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Bike 3 -->
+                <div class="bike-card bg-gray-50 rounded-2xl overflow-hidden shadow-lg">
+                    <div class="h-64 overflow-hidden">
+                        <img src="https://images.unsplash.com/photo-1511994717241-8e4e484dfa8f?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=2070&q=80" 
+                             alt="City Folding Bike" class="w-full h-full object-cover transition-transform duration-500 hover:scale-110">
+                    </div>
+                    <div class="p-8">
+                        <div class="flex justify-between items-start mb-4">
+                            <h3 class="text-2xl font-bold text-gray-800">City Folding Lite</h3>
+                            <span class="bg-purple-100 text-purple-800 px-3 py-1 rounded-full font-medium">Compact</span>
+                        </div>
+                        <p class="text-gray-600 mb-6">Ultra-portable folding design perfect for apartments and public transport. 40-mile range.</p>
+                        <div class="flex justify-between items-center">
+                            <div>
+                                <span class="text-3xl font-bold text-gray-800">$1,799</span>
+                                <span class="text-gray-500 line-through ml-2">$1,999</span>
+                            </div>
+                            <button class="view-details-btn bg-green-600 hover:bg-green-700 text-white px-5 py-3 rounded-full font-medium transition-all duration-300" data-bike="city-folding">
+                                View Details
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+    
+    <!-- Features Section -->
+    <section id="features" class="py-20 bg-gradient-to-br from-gray-50 to-green-50">
+        <div class="container mx-auto px-6">
+            <div class="text-center mb-16">
+                <h2 class="text-4xl md:text-5xl font-bold text-gray-800 mb-6">Why Choose Smoothy E-Bikes?</h2>
+                <p class="text-gray-600 max-w-2xl mx-auto text-lg">Our electric bikes are engineered with the latest technology to deliver an unparalleled riding experience.</p>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
+                <!-- Feature 1 -->
+                <div class="bg-white rounded-2xl p-8 shadow-lg text-center transition-all duration-300 hover:shadow-xl animate-float">
+                    <div class="bg-green-100 w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-6">
+                        <i class="fas fa-bolt text-3xl text-green-600"></i>
+                    </div>
+                    <h3 class="text-xl font-bold text-gray-800 mb-4">Powerful Motor</h3>
+                    <p class="text-gray-600">High-torque motors deliver smooth acceleration and tackle hills with ease.</p>
+                </div>
+                
+                <!-- Feature 2 -->
+                <div class="bg-white rounded-2xl p-8 shadow-lg text-center transition-all duration-300 hover:shadow-xl animate-float" style="animation-delay: 0.2s">
+                    <div class="bg-green-100 w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-6">
+                        <i class="fas fa-battery-full text-3xl text-green-600"></i>
+                    </div>
+                    <h3 class="text-xl font-bold text-gray-800 mb-4">Long Range</h3>
+                    <p class="text-gray-600">Advanced batteries provide up to 80 miles on a single charge.</p>
+                </div>
+                
+                <!-- Feature 3 -->
+                <div class="bg-white rounded-2xl p-8 shadow-lg text-center transition-all duration-300 hover:shadow-xl animate-float" style="animation-delay: 0.4s">
+                    <div class="bg-green-100 w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-6">
+                        <i class="fas fa-mobile-alt text-3xl text-green-600"></i>
+                    </div>
+                    <h3 class="text-xl font-bold text-gray-800 mb-4">Smart Connectivity</h3>
+                    <p class="text-gray-600">Connect to our app for GPS tracking, ride statistics, and theft protection.</p>
+                </div>
+                
+                <!-- Feature 4 -->
+                <div class="bg-white rounded-2xl p-8 shadow-lg text-center transition-all duration-300 hover:shadow-xl animate-float" style="animation-delay: 0.6s">
+                    <div class="bg-green-100 w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-6">
+                        <i class="fas fa-leaf text-3xl text-green-600"></i>
+                    </div>
+                    <h3 class="text-xl font-bold text-gray-800 mb-4">Eco-Friendly</h3>
+                    <p class="text-gray-600">Zero emissions transportation that reduces your carbon footprint.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+    
+    <!-- Locations Section -->
+    <section id="locations" class="py-20 bg-white">
+        <div class="container mx-auto px-6">
+            <div class="text-center mb-16">
+                <h2 class="text-4xl md:text-5xl font-bold text-gray-800 mb-6">Find Us Near You</h2>
+                <p class="text-gray-600 max-w-2xl mx-auto text-lg">Visit one of our showrooms to test ride our electric bikes and experience the future of cycling.</p>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-10">
+                <!-- Location 1 -->
+                <div class="bg-gray-50 rounded-2xl overflow-hidden shadow-lg">
+                    <div class="h-56 overflow-hidden">
+                        <img src="https://images.unsplash.com/photo-1560518883-ce09059eeffa?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=2073&q=80" 
+                             alt="New York Showroom" class="w-full h-full object-cover transition-transform duration-500 hover:scale-110">
+                    </div>
+                    <div class="p-8">
+                        <div class="flex items-center mb-4">
+                            <i class="fas fa-map-marker-alt text-green-600 text-xl mr-3"></i>
+                            <h3 class="text-2xl font-bold text-gray-800">New York City</h3>
+                        </div>
+                        <p class="text-gray-600 mb-6">123 Broadway, Manhattan, NY 10001</p>
+                        <div class="space-y-2 mb-6">
+                            <div class="flex items-center">
+                                <i class="fas fa-clock text-gray-400 mr-3"></i>
+                                <span class="text-gray-700">Mon-Sat: 9AM-8PM, Sun: 10AM-6PM</span>
+                            </div>
+                            <div class="flex items-center">
+                                <i class="fas fa-phone text-gray-400 mr-3"></i>
+                                <span class="text-gray-700">(212) 555-7890</span>
+                            </div>
+                        </div>
+                        <button class="get-directions-btn w-full bg-gray-800 hover:bg-black text-white py-3 rounded-full font-medium transition-all duration-300" data-location="New York City">
+                            Get Directions
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Location 2 -->
+                <div class="bg-gray-50 rounded-2xl overflow-hidden shadow-lg">
+                    <div class="h-56 overflow-hidden">
+                        <img src="https://images.unsplash.com/photo-1540959733332-eab4deabeeaf?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=2094&q=80" 
+                             alt="San Francisco Showroom" class="w-full h-full object-cover transition-transform duration-500 hover:scale-110">
+                    </div>
+                    <div class="p-8">
+                        <div class="flex items-center mb-4">
+                            <i class="fas fa-map-marker-alt text-green-600 text-xl mr-3"></i>
+                            <h3 class="text-2xl font-bold text-gray-800">San Francisco</h3>
+                        </div>
+                        <p class="text-gray-600 mb-6">456 Market Street, SF, CA 94105</p>
+                        <div class="space-y-2 mb-6">
+                            <div class="flex items-center">
+                                <i class="fas fa-clock text-gray-400 mr-3"></i>
+                                <span class="text-gray-700">Mon-Sat: 9AM-8PM, Sun: 10AM-6PM</span>
+                            </div>
+                            <div class="flex items-center">
+                                <i class="fas fa-phone text-gray-400 mr-3"></i>
+                                <span class="text-gray-700">(415) 555-1234</span>
+                            </div>
+                        </div>
+                        <button class="get-directions-btn w-full bg-gray-800 hover:bg-black text-white py-3 rounded-full font-medium transition-all duration-300" data-location="San Francisco">
+                            Get Directions
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Location 3 -->
+                <div class="bg-gray-50 rounded-2xl overflow-hidden shadow-lg">
+                    <div class="h-56 overflow-hidden">
+                        <img src="https://images.unsplash.com/photo-1512917774080-9991f1c4c750?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=2070&q=80" 
+                             alt="Austin Showroom" class="w-full h-full object-cover transition-transform duration-500 hover:scale-110">
+                    </div>
+                    <div class="p-8">
+                        <div class="flex items-center mb-4">
+                            <i class="fas fa-map-marker-alt text-green-600 text-xl mr-3"></i>
+                            <h3 class="text-2xl font-bold text-gray-800">Austin</h3>
+                        </div>
+                        <p class="text-gray-600 mb-6">789 South Congress, Austin, TX 78704</p>
+                        <div class="space-y-2 mb-6">
+                            <div class="flex items-center">
+                                <i class="fas fa-clock text-gray-400 mr-3"></i>
+                                <span class="text-gray-700">Mon-Sat: 9AM-8PM, Sun: 10AM-6PM</span>
+                            </div>
+                            <div class="flex items-center">
+                                <i class="fas fa-phone text-gray-400 mr-3"></i>
+                                <span class="text-gray-700">(512) 555-5678</span>
+                            </div>
+                        </div>
+                        <button class="get-directions-btn w-full bg-gray-800 hover:bg-black text-white py-3 rounded-full font-medium transition-all duration-300" data-location="Austin">
+                            Get Directions
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+    
+    <!-- Contact CTA Section -->
+    <section id="contact" class="py-20 bg-gradient-to-r from-green-600 to-green-800 text-white">
+        <div class="container mx-auto px-6">
+            <div class="text-center max-w-3xl mx-auto">
+                <h2 class="text-4xl md:text-5xl font-bold mb-6">Ready to Ride?</h2>
+                <p class="text-xl mb-10 opacity-90">Book a test ride at your nearest location and experience the future of electric biking today.</p>
+                <div class="flex flex-col md:flex-row justify-center space-y-6 md:space-y-0 md:space-x-6">
+                    <button id="book-test-ride-btn" class="bg-white text-green-700 hover:bg-gray-100 px-8 py-4 rounded-full text-lg font-bold transition-all duration-300 transform hover:scale-105">
+                        <i class="fas fa-calendar-alt mr-3"></i> Book a Test Ride
+                    </button>
+                    <button id="contact-experts-btn" class="bg-transparent border-2 border-white hover:bg-white/10 px-8 py-4 rounded-full text-lg font-bold transition-all duration-300 transform hover:scale-105">
+                        <i class="fas fa-headset mr-3"></i> Contact Our Experts
+                    </button>
+                </div>
+            </div>
+        </div>
+    </section>
+    
+    <!-- Footer -->
+    <footer class="bg-gray-900 text-white py-12">
+        <div class="container mx-auto px-6">
+            <div class="flex flex-col md:flex-row justify-between items-center">
+                <div class="mb-8 md:mb-0">
+                    <div class="text-3xl font-bold text-green-400 mb-2">Smoothy</div>
+                    <div class="text-gray-400">Electric Bikes</div>
+                </div>
+                
+                <div class="flex space-x-6 mb-8 md:mb-0">
+                    <a href="#" class="social-link text-gray-400 hover:text-white transition-colors" data-platform="facebook">
+                        <i class="fab fa-facebook-f text-xl"></i>
+                    </a>
+                    <a href="#" class="social-link text-gray-400 hover:text-white transition-colors" data-platform="twitter">
+                        <i class="fab fa-twitter text-xl"></i>
+                    </a>
+                    <a href="#" class="social-link text-gray-400 hover:text-white transition-colors" data-platform="instagram">
+                        <i class="fab fa-instagram text-xl"></i>
+                    </a>
+                    <a href="#" class="social-link text-gray-400 hover:text-white transition-colors" data-platform="youtube">
+                        <i class="fab fa-youtube text-xl"></i>
+                    </a>
+                </div>
+                
+                <div class="text-center md:text-right">
+                    <p class="text-gray-400">© 2023 Smoothy Electric Bikes. All rights reserved.</p>
+                    <p class="text-gray-500 text-sm mt-2">Designed with <i class="fas fa-heart text-red-500"></i> for the future of mobility</p>
+                </div>
+            </div>
+        </div>
+    </footer>
+    
+    <!-- MODALS -->
+    
+    <!-- Bike Details Modal -->
+    <div id="bike-details-modal" class="modal fixed inset-0 z-50 hidden flex items-center justify-center p-4 bg-black/50">
+        <div class="bg-white rounded-2xl max-w-4xl w-full max-h-[90vh] overflow-auto">
+            <div class="p-6">
+                <div class="flex justify-between items-center mb-6">
+                    <h3 id="bike-modal-title" class="text-3xl font-bold text-gray-800">Bike Details</h3>
+                    <button id="close-bike-modal" class="text-gray-500 hover:text-gray-700 text-2xl">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                    <div>
+                        <img id="bike-modal-image" src="" alt="Bike" class="w-full h-64 object-cover rounded-xl mb-6">
+                        <div id="bike-modal-specs" class="space-y-4">
+                            <!-- Specifications will be added dynamically -->
+                        </div>
+                    </div>
+                    
+                    <div>
+                        <h4 class="text-xl font-bold text-gray-800 mb-4">Description</h4>
+                        <p id="bike-modal-description" class="text-gray-600 mb-6"></p>
+                        
+                        <div class="mb-6">
+                            <h4 class="text-xl font-bold text-gray-800 mb-4">Pricing</h4>
+                            <div class="flex items-center mb-4">
+                                <span id="bike-modal-price" class="text-4xl font-bold text-gray-800 mr-4"></span>
+                                <span id="bike-modal-old-price" class="text-gray-500 line-through text-xl"></span>
+                            </div>
+                            <div class="bg-green-50 border border-green-200 rounded-xl p-4 mb-6">
+                                <div class="flex items-center">
+                                    <i class="fas fa-shield-alt text-green-600 text-xl mr-3"></i>
+                                    <div>
+                                        <p class="font-medium text-gray-800">3-Year Warranty Included</p>
+                                        <p class="text-sm text-gray-600">Covers frame, motor, and battery</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <button id="test-ride-bike-btn" class="w-full bg-green-600 hover:bg-green-700 text-white py-4 rounded-xl font-bold text-lg transition-all duration-300 mb-4">
+                            Book Test Ride for This Bike
+                        </button>
+                        
+                        <button id="finance-bike-btn" class="w-full bg-gray-800 hover:bg-black text-white py-4 rounded-xl font-bold text-lg transition-all duration-300">
+                            <i class="fas fa-calculator mr-2"></i> Check Financing Options
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Test Ride Booking Modal -->
+    <div id="test-ride-modal" class="modal fixed inset-0 z-50 hidden flex items-center justify-center p-4 bg-black/50">
+        <div class="bg-white rounded-2xl max-w-lg w-full max-h-[90vh] overflow-auto">
+            <div class="p-8">
+                <div class="flex justify-between items-center mb-6">
+                    <h3 class="text-3xl font-bold text-gray-800">Book a Test Ride</h3>
+                    <button id="close-test-ride-modal" class="text-gray-500 hover:text-gray-700 text-2xl">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+                
+                <form id="test-ride-form">
+                    <div class="space-y-6">
+                        <div>
+                            <label for="full-name" class="block text-gray-700 font-medium mb-2">Full Name *</label>
+                            <input type="text" id="full-name" name="full-name" class="w-full p-4 border border-gray-300 rounded-xl focus:outline-none focus:border-green-500" required>
+                            <div class="error-message hidden" id="name-error"></div>
+                        </div>
+                        
+                        <div>
+                            <label for="email" class="block text-gray-700 font-medium mb-2">Email Address *</label>
+                            <input type="email" id="email" name="email" class="w-full p-4 border border-gray-300 rounded-xl focus:outline-none focus:border-green-500" required>
+                            <div class="error-message hidden" id="email-error"></div>
+                        </div>
+                        
+                        <div>
+                            <label for="phone" class="block text-gray-700 font-medium mb-2">Phone Number *</label>
+                            <input type="tel" id="phone" name="phone" class="w-full p-4 border border-gray-300 rounded-xl focus:outline-none focus:border-green-500" required>
+                            <div class="error-message hidden" id="phone-error"></div>
+                        </div>
+                        
+                        <div>
+                            <label for="location" class="block text-gray-700 font-medium mb-2">Preferred Location *</label>
+                            <select id="location" name="location" class="w-full p-4 border border-gray-300 rounded-xl focus:outline-none focus:border-green-500" required>
+                                <option value="">Select a location</option>
+                                <option value="New York City">New York City</option>
+                                <option value="San Francisco">San Francisco</option>
+                                <option value="Austin">Austin</option>
+                            </select>
+                            <div class="error-message hidden" id="location-error"></div>
+                        </div>
+                        
+                        <div>
+                            <label for="bike-model" class="block text-gray-700 font-medium mb-2">Bike Model (Optional)</label>
+                            <select id="bike-model" name="bike-model" class="w-full p-4 border border-gray-300 rounded-xl focus:outline-none focus:border-green-500">
+                                <option value="">Any model</option>
+                                <option value="Urban Commuter Pro">Urban Commuter Pro</option>
+                                <option value="Mountain Explorer XT">Mountain Explorer XT</option>
+                                <option value="City Folding Lite">City Folding Lite</option>
+                            </select>
+                        </div>
+                        
+                        <div>
+                            <label for="ride-date" class="block text-gray-700 font-medium mb-2">Preferred Date *</label>
+                            <input type="date" id="ride-date" name="ride-date" class="w-full p-4 border border-gray-300 rounded-xl focus:outline-none focus:border-green-500" required min="">
+                            <div class="error-message hidden" id="date-error"></div>
+                        </div>
+                        
+                        <div id="form-status" class="hidden p-4 rounded-xl mb-4"></div>
+                        
+                        <button type="submit" id="submit-test-ride" class="w-full bg-green-600 hover:bg-green-700 text-white py-4 rounded-xl font-bold text-lg transition-all duration-300 flex items-center justify-center">
+                            <span id="submit-text">Book Test Ride</span>
+                            <div id="submit-spinner" class="spinner hidden ml-3"></div>
+                        </button>
+                        
+                        <p class="text-center text-gray-500 text-sm">We'll contact you within 24 hours to confirm your test ride appointment.</p>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Contact Experts Modal -->
+    <div id="contact-experts-modal" class="modal fixed inset-0 z-50 hidden flex items-center justify-center p-4 bg-black/50">
+        <div class="bg-white rounded-2xl max-w-lg w-full max-h-[90vh] overflow-auto">
+            <div class="p-8">
+                <div class="flex justify-between items-center mb-6">
+                    <h3 class="text-3xl font-bold text-gray-800">Contact Our Experts</h3>
+                    <button id="close-contact-modal" class="text-gray-500 hover:text-gray-700 text-2xl">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+                
+                <div class="mb-8">
+                    <p class="text-gray-600 mb-6">Our e-bike experts are available to answer any questions you have about our models, features, or financing options.</p>
+                    
+                    <div class="bg-green-50 rounded-xl p-6 mb-6">
+                        <h4 class="font-bold text-gray-800 mb-2 text-lg"><i class="fas fa-phone-alt text-green-600 mr-2"></i> Call Us Directly</h4>
+                        <p class="text-gray-700 mb-4">Speak with an expert now:</p>
+                        <a href="tel:+18885551234" class="text-2xl font-bold text-gray-800 hover:text-green-600 transition-colors">1-888-555-1234</a>
+                        <p class="text-gray-500 text-sm mt-2">Mon-Fri 9AM-8PM, Sat-Sun 10AM-6PM EST</p>
+                    </div>
+                    
+                    <div class="bg-blue-50 rounded-xl p-6">
+                        <h4 class="font-bold text-gray-800 mb-2 text-lg"><i class="fas fa-envelope text-blue-600 mr-2"></i> Email Us</h4>
+                        <p class="text-gray-700 mb-4">We typically respond within 2 hours:</p>
+                        <a href="mailto:experts@smoothybikes.com" class="text-xl font-medium text-gray-800 hover:text-blue-600 transition-colors">experts@smoothybikes.com</a>
+                    </div>
+                </div>
+                
+                <div class="text-center">
+                    <button id="close-contact-modal-2" class="bg-gray-800 hover:bg-black text-white px-8 py-3 rounded-xl font-medium transition-all duration-300">
+                        Close
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- JavaScript -->
+    <script>
+        // Initialize application state
+        const appState = {
+            currentSlide: 0,
+            totalSlides: 3,
+            selectedBike: null,
+            modalOpen: false
+        };
+
+        // Bike data for dynamic content
+        const bikeData = {
+            'urban-commuter': {
+                title: 'Urban Commuter Pro',
+                image: 'https://images.unsplash.com/photo-1558618666-fcd25c85cd64?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=2070&q=80',
+                description: 'The perfect electric bike for urban commuting. With a 60-mile range, lightweight carbon frame, and integrated smart features, this bike makes city riding effortless and enjoyable. Includes built-in GPS, anti-theft tracking, and smartphone connectivity.',
+                price: '$2,499',
+                oldPrice: '$2,799',
+                specs: [
+                    { label: 'Range', value: '60 miles', icon: 'fas fa-road' },
+                    { label: 'Motor Power', value: '500W', icon: 'fas fa-bolt' },
+                    { label: 'Top Speed', value: '28 mph', icon: 'fas fa-tachometer-alt' },
+                    { label: 'Battery', value: '48V 14Ah', icon: 'fas fa-battery-full' },
+                    { label: 'Weight', value: '42 lbs', icon: 'fas fa-weight' },
+                    { label: 'Charging Time', value: '4 hours', icon: 'fas fa-charging-station' }
+                ]
+            },
+            'mountain-explorer': {
+                title: 'Mountain Explorer XT',
+                image: 'https://images.unsplash.com/photo-1571068316344-75bc76f77890?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=2070&q=80',
+                description: 'Built for adventure, the Mountain Explorer XT conquers any terrain with ease. Features all-terrain tires, full suspension, and a powerful motor for steep climbs. With an 80-mile range, this bike is perfect for weekend adventures and off-road exploration.',
+                price: '$3,299',
+                oldPrice: null,
+                specs: [
+                    { label: 'Range', value: '80 miles', icon: 'fas fa-road' },
+                    { label: 'Motor Power', value: '750W', icon: 'fas fa-bolt' },
+                    { label: 'Top Speed', value: '25 mph', icon: 'fas fa-tachometer-alt' },
+                    { label: 'Battery', value: '52V 17.5Ah', icon: 'fas fa-battery-full' },
+                    { label: 'Weight', value: '55 lbs', icon: 'fas fa-weight' },
+                    { label: 'Suspension', value: 'Full Suspension', icon: 'fas fa-compress-alt' }
+                ]
+            },
+            'city-folding': {
+                title: 'City Folding Lite',
+                image: 'https://images.unsplash.com/photo-1511994717241-8e4e484dfa8f?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=2070&q=80',
+                description: 'Ultra-portable folding design perfect for city dwellers and commuters. Easily folds in seconds for storage in apartments, offices, or public transport. With a 40-mile range and lightweight design, this bike offers the ultimate in convenience and portability.',
+                price: '$1,799',
+                oldPrice: '$1,999',
+                specs: [
+                    { label: 'Range', value: '40 miles', icon: 'fas fa-road' },
+                    { label: 'Motor Power', value: '350W', icon: 'fas fa-bolt' },
+                    { label: 'Top Speed', value: '20 mph', icon: 'fas fa-tachometer-alt' },
+                    { label: 'Battery', value: '36V 10.4Ah', icon: 'fas fa-battery-full' },
+                    { label: 'Weight', value: '35 lbs', icon: 'fas fa-weight' },
+                    { label: 'Folded Size', value: '30" x 15" x 20"', icon: 'fas fa-compress-alt' }
+                ]
+            }
+        };
+
+        // Toast notification system
+        function showToast(message, type = 'info') {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.className = `toast ${type}`;
+            
+            // Show toast
+            setTimeout(() => {
+                toast.classList.add('show');
+            }, 10);
+            
+            // Hide toast after 5 seconds
+            setTimeout(() => {
+                toast.classList.remove('show');
+                setTimeout(() => {
+                    toast.className = 'toast hidden';
+                }, 300);
+            }, 5000);
+        }
+
+        // Mobile menu toggle
+        const menuBtn = document.getElementById('menu-btn');
+        const mobileMenu = document.getElementById('mobile-menu');
+        
+        menuBtn.addEventListener('click', () => {
+            mobileMenu.classList.toggle('hidden');
+        });
+        
+        // Close mobile menu when clicking a link
+        const mobileLinks = mobileMenu.querySelectorAll('a');
+        mobileLinks.forEach(link => {
+            link.addEventListener('click', () => {
+                mobileMenu.classList.add('hidden');
+            });
+        });
+
+        // Image slider functionality
+        const slider = document.getElementById('slider');
+        const prevBtn = document.getElementById('prev-btn');
+        const nextBtn = document.getElementById('next-btn');
+        const dots = document.querySelectorAll('.slider-dot');
+        
+        // Initialize slider dots
+        dots[0].classList.add('active');
+        dots[0].style.backgroundColor = '#ffffff';
+        
+        function updateSlider() {
+            slider.style.transform = `translateX(-${appState.currentSlide * 100}%)`;
+            
+            // Update dots
+            dots.forEach((dot, index) => {
+                if (index === appState.currentSlide) {
+                    dot.classList.add('active');
+                    dot.style.backgroundColor = '#ffffff';
+                } else {
+                    dot.classList.remove('active');
+                    dot.style.backgroundColor = 'rgba(255, 255, 255, 0.7)';
+                }
+            });
+        }
+        
+        // Next button click
+        nextBtn.addEventListener('click', () => {
+            appState.currentSlide = (appState.currentSlide + 1) % appState.totalSlides;
+            updateSlider();
+        });
+        
+        // Previous button click
+        prevBtn.addEventListener('click', () => {
+            appState.currentSlide = (appState.currentSlide - 1 + appState.totalSlides) % appState.totalSlides;
+            updateSlider();
+        });
+        
+        // Dot click
+        dots.forEach((dot, index) => {
+            dot.addEventListener('click', () => {
+                appState.currentSlide = index;
+                updateSlider();
+            });
+        });
+        
+        // Auto slide every 5 seconds
+        setInterval(() => {
+            appState.currentSlide = (appState.currentSlide + 1) % appState.totalSlides;
+            updateSlider();
+        }, 5000);
+
+        // Bike detail buttons functionality
+        const viewDetailButtons = document.querySelectorAll('.view-details-btn');
+        const bikeModal = document.getElementById('bike-details-modal');
+        const closeBikeModal = document.getElementById('close-bike-modal');
+        
+        viewDetailButtons.forEach(button => {
+            button.addEventListener('click', () => {
+                const bikeId = button.getAttribute('data-bike');
+                appState.selectedBike = bikeId;
+                openBikeModal(bikeId);
+            });
+        });
+        
+        // Open bike modal with data
+        function openBikeModal(bikeId) {
+            const bike = bikeData[bikeId];
+            if (!bike) return;
+            
+            // Set modal content
+            document.getElementById('bike-modal-title').textContent = bike.title;
+            document.getElementById('bike-modal-image').src = bike.image;
+            document.getElementById('bike-modal-image').alt = bike.title;
+            document.getElementById('bike-modal-description').textContent = bike.description;
+            document.getElementById('bike-modal-price').textContent = bike.price;
+            
+            // Handle old price
+            const oldPriceEl = document.getElementById('bike-modal-old-price');
+            if (bike.oldPrice) {
+                oldPriceEl.textContent = bike.oldPrice;
+                oldPriceEl.classList.remove('hidden');
+            } else {
+                oldPriceEl.classList.add('hidden');
+            }
+            
+            // Set specifications
+            const specsContainer = document.getElementById('bike-modal-specs');
+            specsContainer.innerHTML = '';
+            bike.specs.forEach(spec => {
+                const specEl = document.createElement('div');
+                specEl.className = 'flex items-center p-3 bg-gray-50 rounded-lg';
+                specEl.innerHTML = `
+                    <i class="${spec.icon} text-green-600 text-xl mr-3 w-6"></i>
+                    <div class="flex-1">
+                        <p class="font-medium text-gray-700">${spec.label}</p>
+                        <p class="text-gray-900 font-bold">${spec.value}</p>
+                    </div>
+                `;
+                specsContainer.appendChild(specEl);
+            });
+            
+            // Show modal
+            bikeModal.classList.remove('hidden');
+            bikeModal.classList.add('show');
+            appState.modalOpen = true;
+            document.body.style.overflow = 'hidden'; // Prevent scrolling
+        }
+        
+        // Close bike modal
+        closeBikeModal.addEventListener('click', () => {
+            bikeModal.classList.remove('show');
+            setTimeout(() => {
+                bikeModal.classList.add('hidden');
+                appState.modalOpen = false;
+                document.body.style.overflow = 'auto';
+            }, 300);
+        });
+        
+        // Close modal when clicking outside
+        bikeModal.addEventListener('click', (e) => {
+            if (e.target === bikeModal) {
+                closeBikeModal.click();
+            }
+        });
+
+        // Get directions buttons
+        const directionButtons = document.querySelectorAll('.get-directions-btn');
+        directionButtons.forEach(button => {
+            button.addEventListener('click', () => {
+                const location = button.getAttribute('data-location');
+                openGoogleMaps(location);
+            });
+        });
+        
+        // Open Google Maps with location
+        function openGoogleMaps(location) {
+            let address;
+            switch(location) {
+                case 'New York City':
+                    address = '123 Broadway, Manhattan, NY 10001';
+                    break;
+                case 'San Francisco':
+                    address = '456 Market Street, San Francisco, CA 94105';
+                    break;
+                case 'Austin':
+                    address = '789 South Congress, Austin, TX 78704';
+                    break;
+                default:
+                    address = '123 Broadway, Manhattan, NY 10001';
+            }
+            
+            const encodedAddress = encodeURIComponent(address);
+            const url = `https://www.google.com/maps/search/?api=1&query=${encodedAddress}`;
+            window.open(url, '_blank');
+            showToast(`Opening directions to ${location} in Google Maps`, 'info');
+        }
+
+        // Test ride booking functionality
+        const bookRideBtn = document.getElementById('book-ride-btn');
+        const bookTestRideBtn = document.getElementById('book-test-ride-btn');
+        const testRideModal = document.getElementById('test-ride-modal');
+        const closeTestRideModal = document.getElementById('close-test-ride-modal');
+        const testRideForm = document.getElementById('test-ride-form');
+        const testRideBikeBtn = document.getElementById('test-ride-bike-btn');
+        
+        // Open test ride modal from various buttons
+        [bookRideBtn, bookTestRideBtn].forEach(button => {
+            button.addEventListener('click', () => {
+                openTestRideModal();
+            });
+        });
+        
+        // Open test ride modal from bike detail modal
+        if (testRideBikeBtn) {
+            testRideBikeBtn.addEventListener('click', () => {
+                closeBikeModal.click();
+                setTimeout(() => {
+                    openTestRideModal();
+                }, 350);
+            });
+        }
+        
+        // Open test ride modal
+        function openTestRideModal() {
+            // Set minimum date to today
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('ride-date').min = today;
+            
+            // If a bike is selected, pre-select it in the form
+            if (appState.selectedBike) {
+                const bikeTitle = bikeData[appState.selectedBike].title;
+                document.getElementById('bike-model').value = bikeTitle;
+            }
+            
+            // Show modal
+            testRideModal.classList.remove('hidden');
+            testRideModal.classList.add('show');
+            appState.modalOpen = true;
+            document.body.style.overflow = 'hidden';
+        }
+        
+        // Close test ride modal
+        closeTestRideModal.addEventListener('click', () => {
+            testRideModal.classList.remove('show');
+            setTimeout(() => {
+                testRideModal.classList.add('hidden');
+                appState.modalOpen = false;
+                document.body.style.overflow = 'auto';
+            }, 300);
+        });
+        
+        // Close modal when clicking outside
+        testRideModal.addEventListener('click', (e) => {
+            if (e.target === testRideModal) {
+                closeTestRideModal.click();
+            }
+        });
+        
+        // Form validation and submission
+        testRideForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            submitTestRideForm();
+        });
+        
+        // Form validation function
+        function validateForm() {
+            let isValid = true;
+            const errors = {};
+            
+            // Get form values
+            const name = document.getElementById('full-name').value.trim();
+            const email = document.getElementById('email').value.trim();
+            const phone = document.getElementById('phone').value.trim();
+            const location = document.getElementById('location').value;
+            const date = document.getElementById('ride-date').value;
+            
+            // Validate name
+            if (!name) {
+                errors.name = 'Please enter your full name';
+                isValid = false;
+            } else if (name.length < 2) {
+                errors.name = 'Name must be at least 2 characters';
+                isValid = false;
+            }
+            
+            // Validate email
+            const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+            if (!email) {
+                errors.email = 'Please enter your email address';
+                isValid = false;
+            } else if (!emailRegex.test(email)) {
+                errors.email = 'Please enter a valid email address';
+                isValid = false;
+            }
+            
+            // Validate phone
+            const phoneRegex = /^[\+]?[1-9][\d]{0,15}$/;
+            const cleanedPhone = phone.replace(/\D/g, '');
+            if (!phone) {
+                errors.phone = 'Please enter your phone number';
+                isValid = false;
+            } else if (!phoneRegex.test(cleanedPhone)) {
+                errors.phone = 'Please enter a valid phone number';
+                isValid = false;
+            }
+            
+            // Validate location
+            if (!location) {
+                errors.location = 'Please select a location';
+                isValid = false;
+            }
+            
+            // Validate date
+            if (!date) {
+                errors.date = 'Please select a date';
+                isValid = false;
+            } else {
+                const selectedDate = new Date(date);
+                const today = new Date();
+                today.setHours(0, 0, 0, 0);
+                
+                if (selectedDate < today) {
+                    errors.date = 'Please select a future date';
+                    isValid = false;
+                }
+            }
+            
+            return { isValid, errors };
+        }
+        
+        // Show form errors
+        function showFormErrors(errors) {
+            // Clear previous errors
+            document.querySelectorAll('.error-message').forEach(el => {
+                el.classList.add('hidden');
+            });
+            document.querySelectorAll('input, select').forEach(el => {
+                el.classList.remove('form-error');
+            });
+            
+            // Show new errors
+            Object.keys(errors).forEach(field => {
+                const errorEl = document.getElementById(`${field}-error`);
+                const inputEl = document.getElementById(field);
+                
+                if (errorEl && inputEl) {
+                    errorEl.textContent = errors[field];
+                    errorEl.classList.remove('hidden');
+                    inputEl.classList.add('form-error');
+                }
+            });
+        }
+        
+        // Submit test ride form
+        function submitTestRideForm() {
+            // Validate form
+            const { isValid, errors } = validateForm();
+            
+            if (!isValid) {
+                showFormErrors(errors);
+                return;
+            }
+            
+            // Clear errors
+            showFormErrors({});
+            
+            // Show loading state
+            const submitBtn = document.getElementById('submit-test-ride');
+            const submitText = document.getElementById('submit-text');
+            const submitSpinner = document.getElementById('submit-spinner');
+            
+            submitBtn.disabled = true;
+            submitText.textContent = 'Processing...';
+            submitSpinner.classList.remove('hidden');
+            
+            // Get form data
+            const formData = {
+                name: document.getElementById('full-name').value,
+                email: document.getElementById('email').value,
+                phone: document.getElementById('phone').value,
+                location: document.getElementById('location').value,
+                bikeModel: document.getElementById('bike-model').value,
+                date: document.getElementById('ride-date').value,
+                timestamp: new Date().toISOString()
+            };
+            
+            // Simulate API call
+            setTimeout(() => {
+                // Reset button state
+                submitBtn.disabled = false;
+                submitText.textContent = 'Book Test Ride';
+                submitSpinner.classList.add('hidden');
+                
+                // Show success message
+                const formStatus = document.getElementById('form-status');
+                formStatus.innerHTML = `
+                    <div class="bg-green-100 border border-green-400 text-green-700 p-4 rounded-xl flex items-center">
+                        <i class="fas fa-check-circle text-green-600 text-xl mr-3"></i>
+                        <div>
+                            <p class="font-bold">Test ride booked successfully!</p>
+                            <p class="text-sm">We'll contact you within 24 hours to confirm your appointment.</p>
+                        </div>
+                    </div>
+                `;
+                formStatus.classList.remove('hidden');
+                
+                // In a real application, you would send data to a server here
+                console.log('Test ride booking data:', formData);
+                
+                // Reset form after 3 seconds
+                setTimeout(() => {
+                    testRideForm.reset();
+                    formStatus.classList.add('hidden');
+                    closeTestRideModal.click();
+                    
+                    // Show toast notification
+                    showToast('Test ride booked successfully! We will contact you soon.', 'success');
+                }, 3000);
+            }, 2000);
+        }
+
+        // Contact experts modal
+        const contactExpertsBtn = document.getElementById('contact-experts-btn');
+        const contactModal = document.getElementById('contact-experts-modal');
+        const closeContactModal = document.getElementById('close-contact-modal');
+        const closeContactModal2 = document.getElementById('close-contact-modal-2');
+        
+        // Open contact modal
+        contactExpertsBtn.addEventListener('click', () => {
+            contactModal.classList.remove('hidden');
+            contactModal.classList.add('show');
+            appState.modalOpen = true;
+            document.body.style.overflow = 'hidden';
+        });
+        
+        // Close contact modal
+        [closeContactModal, closeContactModal2].forEach(button => {
+            button.addEventListener('click', () => {
+                contactModal.classList.remove('show');
+                setTimeout(() => {
+                    contactModal.classList.add('hidden');
+                    appState.modalOpen = false;
+                    document.body.style.overflow = 'auto';
+                }, 300);
+            });
+        });
+        
+        // Close modal when clicking outside
+        contactModal.addEventListener('click', (e) => {
+            if (e.target === contactModal) {
+                closeContactModal.click();
+            }
+        });
+
+        // Social media links
+        const socialLinks = document.querySelectorAll('.social-link');
+        socialLinks.forEach(link => {
+            link.addEventListener('click', (e) => {
+                e.preventDefault();
+                const platform = link.getAttribute('data-platform');
+                openSocialMedia(platform);
+            });
+        });
+        
+        // Open social media platforms
+        function openSocialMedia(platform) {
+            let url;
+            switch(platform) {
+                case 'facebook':
+                    url = 'https://facebook.com/smoothyebikes';
+                    break;
+                case 'twitter':
+                    url = 'https://twitter.com/smoothyebikes';
+                    break;
+                case 'instagram':
+                    url = 'https://instagram.com/smoothyebikes';
+                    break;
+                case 'youtube':
+                    url = 'https://youtube.com/smoothyebikes';
+                    break;
+                default:
+                    url = 'https://smoothyebikes.com';
+            }
+            
+            window.open(url, '_blank');
+            showToast(`Opening ${platform} in a new tab`, 'info');
+        }
+
+        // Hero button functionality
+        document.getElementById('explore-btn').addEventListener('click', () => {
+            scrollToSection('bikes');
+        });
+        
+        document.getElementById('adventure-btn').addEventListener('click', () => {
+            openBikeModal('mountain-explorer');
+        });
+        
+        document.getElementById('compact-btn').addEventListener('click', () => {
+            openBikeModal('city-folding');
+        });
+
+        // Finance button functionality
+        document.getElementById('finance-bike-btn').addEventListener('click', () => {
+            if (appState.selectedBike) {
+                const bike = bikeData[appState.selectedBike];
+                showToast(`Financing options for ${bike.title} would be displayed here.`, 'info');
+                closeBikeModal.click();
+            }
+        });
+
+        // Helper functions
+        function scrollToSection(sectionId) {
+            const section = document.getElementById(sectionId);
+            if (section) {
+                window.scrollTo({
+                    top: section.offsetTop - 80,
+                    behavior: 'smooth'
+                });
+            }
+        }
+        
+        function scrollToTop() {
+            window.scrollTo({
+                top: 0,
+                behavior: 'smooth'
+            });
+        }
+
+        // Animate elements on scroll
+        function animateOnScroll() {
+            const elements = document.querySelectorAll('.animate-fadeInUp, .animate-float');
+            
+            elements.forEach(element => {
+                const elementTop = element.getBoundingClientRect().top;
+                const elementVisible = 150;
+                
+                if (elementTop < window.innerHeight - elementVisible) {
+                    element.style.opacity = "1";
+                    element.style.transform = "translateY(0)";
+                }
+            });
+        }
+        
+        // Set initial state for animated elements
+        document.addEventListener('DOMContentLoaded', () => {
+            const animatedElements = document.querySelectorAll('.animate-fadeInUp');
+            animatedElements.forEach(el => {
+                el.style.opacity = "0";
+                el.style.transform = "translateY(30px)";
+                el.style.transition = "opacity 0.8s ease, transform 0.8s ease";
+            });
+            
+            // Trigger animation on load
+            setTimeout(animateOnScroll, 100);
+            
+            // Set minimum date for test ride form
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('ride-date').min = today;
+        });
+        
+        // Listen for scroll events
+        window.addEventListener('scroll', animateOnScroll);
+        
+        // Smooth scroll for navigation links
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function(e) {
+                e.preventDefault();
+                
+                const targetId = this.getAttribute('href');
+                if (targetId === '#') return;
+                
+                const targetElement = document.querySelector(targetId);
+                if (targetElement) {
+                    window.scrollTo({
+                        top: targetElement.offsetTop - 80,
+                        behavior: 'smooth'
+                    });
+                }
+            });
+        });
+
+        // Close all modals when pressing Escape key
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && appState.modalOpen) {
+                if (!bikeModal.classList.contains('hidden')) {
+                    closeBikeModal.click();
+                } else if (!testRideModal.classList.contains('hidden')) {
+                    closeTestRideModal.click();
+                } else if (!contactModal.classList.contains('hidden')) {
+                    closeContactModal.click();
+                }
+            }
+        });
+    </script>
+</body>
+</html>
